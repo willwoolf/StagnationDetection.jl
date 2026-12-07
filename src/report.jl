@@ -125,12 +125,27 @@ function reportall()
 
         print(string(name) * " (" * string(typeof(arg)) * "), ")
         print("stagnation " * string(stags) * " / " * string(adds) * " additions (" * string(percentage) * "%), ")
-        print("bits threshold " * string(threshmin) * " ≤ u ≤ " * string(threshmax) * " (")
 
         isTotal = threshmin == -1
         isNearTotal = threshmin <= 0 <= threshmax
         isPartial = threshmax > 0
 
+        print("bits threshold ")
+        if isPartial && isNearTotal && isTotal
+            print("0 ≤ u ≤ " * string(threshmax))
+        elseif isNearTotal && isTotal
+            print("u = 0")
+        elseif isPartial && isNearTotal
+            print("0 ≤ u ≤ " * string(threshmax))
+        elseif isPartial
+            print(string(threshmin) * " ≤ u ≤ " * string(threshmax))
+        elseif isNearTotal
+            print("u = 0")
+        elseif isTotal
+            print("u = 0")
+        end
+
+        print(" (")
         if isPartial && isNearTotal && isTotal
             print("total, near-total, partial")
         elseif isNearTotal && isTotal
@@ -158,9 +173,25 @@ function reportall()
         percentage = (round.((stags ./ max.(1, adds)) * 100, sigdigits = 2))
         minpercent = minimum(percentage)
         maxpercent = maximum(percentage)
-        avg = round(sum(percentage) / (size(percentage)[1] * size(percentage)[2]), sigdigits = 2)
+        avg = round(sum(percentage) / prod(size(percentage)), sigdigits = 2) # arrays vs matrices different dimensions
 
-        print(string(name) * " (" * string(typeof(A)) * ", " * string(size(A)[1]) * "×" * string(size(A)[2]) * "), ")
+        # ndims = 1, vector
+        # ndims = 2, matrix
+        # ndims >= 3, tensor
+
+        print(string(name))
+        if ndims(A) == 1
+            print(" (Vector{" * string(eltype(A)) * "}, length " * string(length(A)) * "), ")
+        elseif ndims(A) == 2
+            print(" (Matrix{" * string(eltype(A)) * "}, " * string(size(A, 1)) * "×" * string(size(A, 2)) * "), ")
+        else
+            print(" (Tensor{" * string(eltype(A)) * ", " * string(ndims(A)) * "}, ")
+            for i in 1:ndims(A)-1
+                print(string(size(A, i)) * "×")
+            end
+            print(string(size(A, ndims(A))) * "), ")
+        end
+
         print("stagnation range " * string(minpercent) * "% to " * string(maxpercent) * "%, mean " * string(avg) * "%")
         print("\n")
     end
