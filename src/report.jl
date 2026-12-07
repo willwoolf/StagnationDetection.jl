@@ -9,54 +9,77 @@ function report(x::FloatSD)
         return nothing
     end
 
-    sev = ("Partial", "partial")
-    if x.t == -1
-        sev = ("Total", "total")
-    elseif x.t == 0
-        sev = ("Near-total", "near-total")
-    end
+    (threshmin, threshmax) = x.t
 
-    cond = "u ≤ " * string(x.t) * " in a given addition."
-    if x.t == -1
+    isTotal = threshmin == -1
+    isNearTotal = threshmin <= 0 <= threshmax
+    isPartial = threshmax > 0
+
+    sev = ""
+    cond = ""
+    if isPartial && isNearTotal && isTotal
+        sev = "total, near-total and partial"
+        cond = "u <= " * string(threshmax) * " in a given addition."
+    elseif isNearTotal && isTotal
+        sev = "total and near-total"
+        cond = "u = 0 in a given addition."
+    elseif isPartial && isNearTotal
+        sev = "near-total and partial"
+        cond = "u <= " * string(threshmax) * " and for the smaller addend to be not rounded off completely in a given addition."
+    elseif isPartial
+        sev = "partial"
+        cond = string(threshmin) * " <= " * string(threshmax) * " in a given addition."
+    elseif isNearTotal
+        sev = "near-total"
+        cond = "u = 0 and for the smaller addend to be not rounded off completely in a given addition."
+    elseif isTotal
+        sev = "total"
         cond = "u = 0 and for the smaller addend to be rounded off completely in a given addition."
-    elseif x.t == 0
-        cond = "u = 0, where the smaller addend is completely shifted off in an addition."
     end
 
-    para1_1 = "Detecting " * sev[2] * " stagnation in " * string(x.additions) * " additions."
-    para1_2 = "The condition for " * sev[2] * " absorption is " * cond
+    para1_1 = "Detecting " * sev * " stagnation in " * string(x.additions) * ifelse(num_additions(x) == 1, " addition.", " additions.")
+    para1_2 = "The condition for " * sev * " absorption is " * cond
     para1_3 = "Accumulator precision: " * string(precision(x)) * " (" * string(typeof(x)) * ")."
     
-    para2_1 = "Net stagnation length " * string(diff_absorptions(x)) * (net_absorptions(x) < 0 ? " (round down)." : " (round up).")
+    para2_1 = "Net stagnation length " * string(diff_absorptions(x)) * (net_absorptions(x) < 0 ? " (round down)." : " (round up).") # todo: fix this if no absorptions occur
     para2_2 = string(x.absorptions_dn) * " negative, " * string(x.absorptions_up) * " positive."
-    para2_3 = "Overall stagnation length " * string(num_absorptions(x)) * " if ignoring cancellation of rounding directions."
+    para2_3 = "Overall stagnation length if ignoring cancellation of rounding directions: " * string(num_absorptions(x)) * "."
 
-    lcite = "See paper: Analysis and Detection of Stagnation in Floating-Point Summation,"
-    lcite2 = "Mantas Mikaitis and William Woolfenden, 2026."
+    lcite = "See paper: Mantas Mikaitis and William Woolfenden, Analysis and Detection of Stagnation in Floating-Point Summation, 2026."
 
     para3_1 = "u is the total number of bits which were not shifted off in the addition."
     para3_2 = "Total number of bits processed u = " * string(x.u) * "." 
-    para3_3 = "Average uᵢ = " * string(x.u/x.additions) * "."
+    para3_3 = "Average (mean) u_i = " * string(x.u/x.additions) * "."
 
     print("\n--------------- SUMMARY ----------------\n")
 
-    println(para1_1)
-    println(para1_2)
-    println(para1_3)
+    print(para1_1)
+    print(" ")
+    print(para1_2)
+    print(" ")
+    print(para1_3)
+    println()
     println()
 
-    println(para2_1)
-    println(para2_2)
-    println(para2_3)
+    print(para2_1)
+    print(" ")
+    print(para2_2)
+    print(" ")
+    print(para2_3)
+    println()
 
     print("\n-------- PROCESSING OF RESULTS ---------\n")
 
-    println(para3_1)
-    println(para3_2)
-    println(para3_3)
+    print(para3_1)
+    print(" ")
+    print(para3_2)
+    print(" ")
+    print(para3_3)
+    println()
+    println()
 
-    println(lcite)
-    println(lcite2)
+    print(lcite)
+    println()
 
     print("\n------------ END OF SUMMARY ------------\n")
 
@@ -98,18 +121,30 @@ function reportall()
         stags = diff_absorptions(arg)
         adds = arg.additions
         percentage = (round(((stags/max(adds, 1)) * 100); sigdigits = 2))
-        thresh = arg.t
+        (threshmin, threshmax) = arg.t
 
         print(string(name) * " (" * string(typeof(arg)) * "), ")
         print("stagnation " * string(stags) * " / " * string(adds) * " additions (" * string(percentage) * "%), ")
-        if thresh == -1
-            print("bits threshold 0 (total)")
-        elseif thresh == 0
-            print("bits threshold 0 (near-total)")
-        else
-            print("bits threshold " * string(thresh) * " (partial)")            
+        print("bits threshold " * string(threshmin) * " ≤ u ≤ " * string(threshmax) * " (")
+
+        isTotal = threshmin == -1
+        isNearTotal = threshmin <= 0 <= threshmax
+        isPartial = threshmax > 0
+
+        if isPartial && isNearTotal && isTotal
+            print("total, near-total, partial")
+        elseif isNearTotal && isTotal
+            print("total, near-total")
+        elseif isPartial && isNearTotal
+            print("near-total, partial")
+        elseif isPartial
+            print("partial")
+        elseif isNearTotal
+            print("near-total")
+        elseif isTotal
+            print("total")
         end
-        print("\n")
+        print(")\n")
     end
 
     println()
