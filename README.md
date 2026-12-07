@@ -153,13 +153,14 @@ Currently `report()` is not implemented for arrays, but can be called on individ
 
 ### Controlling stagnation detection
 
-The tool tracks total stagnation by default. This can be adjusted by a `threshold` value in the constructor.
+The tool tracks only total stagnation by default.
+This can be adjusted by controlling the threshold that the object uses to identify stagnation.
 There are three definitions for stagnation: total, near-total and partial.
 Total stagnation refers to sequences of additions where addends are completely rounded off.
 Near-total stagnation extends this condition to include cases where the addends are shifted off when aligning significands, but may still round away from the accumulator.
 Partial stagnation extends this further by considering all cases where the significand is not shifted off completely, but the number of bits that do get carried  is below a threshold.
 
-The recommended way to initialise a `FloatSD` variable is either
+Standard initialisation of a `FloatSD` variable is as follows:
 ```julia
 julia> x::Float64SD = 5
 ```
@@ -167,16 +168,27 @@ or
 ```julia
 julia> x = Float64SD(5)
 ```
-The `threshold` can be provided as an optional argument to the constructor: by writing
+
+We can supply optional `threshold_min` and `threshold_max` arguments to the constructor.
+For example, let's say we want to measure all instances of total, near-total and partial absorption where the number of carried bits `u` is at most $2$.
+We can set this up by writing
 ```julia
-julia> x = Float64SD(5; threshold = 2)
+julia> x = Float64SD(5; threshold_max = 2)
 ```
-Stagnation detection will now record additions where the number of bits carried is $2$ or less.
-This is the same for any value of threshold from $1$ to the precision of the given format.
-For `threshold = 0` this records total and near-total stagnation.
-For any negative value of `threshold`, only total stagnation will be recorded (the default value is $-1$, all negative values lead to the same behaviour).
-The greatest possible value for `threshold` is always the precision of the accumulator.
-The value of the threshold cannot be changed after construction, so multiple accumulators must be used if you wish to measure stagnation in multiple ways.
+If `threshold_min` is not specified, total stagnation will be measured.
+The following configurations show how to measure different kinds of stagnation.
+| `threshold_min`      | `threshold_max`                   | Stagnation type measured      |
+| -------------------- | --------------------------------- | ----------------------------- |
+| unspecified          | unspecified                       | Total (default)               |
+| $0$                  | $0$                               | Near-total                    |
+| $t_\mathrm{min} > 0$ | $t_\mathrm{max} > t_\mathrm{min}$ | Partial                       |
+| unspecified          | $0$                               | Total and near-total          |
+| unspecified          | $t_\mathrm{max} > 0$              | Total, near-total and partial |
+| $0$                  | $t_\mathrm{max} > 0$              | Near-total and partial        |
+
+The default value for unspecified `threshold_min` is $-1$, this is to differentiate between roundoff in total absorption and rounding away in near-total absorption; $u = 0$ in both cases.
+The greatest possible value for `threshold_max` is always the precision of the accumulator.
+The value of the threshold cannot be changed after construction, so multiple accumulators must be used if you wish to measure multiple extents of stagnation separately.
 
 
 ### Constructors
@@ -189,21 +201,9 @@ julia> x = FloatSD(1.0f0) # will make x a Float32SD
 
 julia> x = FloatSD(Float16(1.0)) # will make x a Float16SD
 ```
-If the argument is any other real, non floating-point type, conversion defaults to `Float64SD`
-We can also convert between formats:
-```julia
-julia> x = Float64SD(1.0, threshold = 2)
-
-julia> ... # do stuff with x
-
-julia> y = Float32SD(x) # all fields from x are copied to y, the value is converted from Float64 to Float32.
-```
-Note that the fields will be carried, but this does not reflect the same conditions.
-If we perform the same recursive sum on `Float32` and `Float64` data, the measures of stagnation will be different, and this would not be reflected if we performed a recursive sum with a `Float64SD` accumulator and then converted to `Float32SD` or similar.
-
 Our recommended approach is to declare types as general practice (`x::Float64SD  = 5`, or even `x::Float64SD = Float64SD(5)`), then we provide the option to use additional parameters where needed.
 
 
 ## Contact
 
-For questions about this package please contact Will via. rcvw5971 [at] leeds [dot] ac [dot] uk.
+For questions about this package please contact Will via. rcvw5971 [at] leeds [dot] ac [dot] uk or raise an issue.
