@@ -85,20 +85,14 @@ An example output is shown below
 ```
 julia> report(x) 
 --------------- SUMMARY ----------------
-Detecting total stagnation in 999 additions.
-The condition for total absorption is u = 0 and for the smaller addend to be rounded off completely in a given addition.
-Accumulator precision: 53 (Float64SD).
+Detecting total stagnation in 999 additions. The condition for total absorption is u = 0 and for the smaller addend to be rounded off completely in a given addition. Accumulator precision: 53 (Float64SD).
 
-Overall stagnation length 0.
-0 round down, 0 round up.
-Net stagnation length 0 (round up).
+Net stagnation length 0 (round up). 0 negative, 0 positive. Overall stagnation length if ignoring cancellation of rounding directions: 0.
 
 -------- PROCESSING OF RESULTS ---------
-u is the total number of bits which were not shifted off in the addition.
-Total number of bits processed u = 43992.
-Average uᵢ = 44.03603603603604.
-See paper: Analysis and Detection of Stagnation in Floating-Point Summation,
-Mantas Mikaitis and William Woolfenden, 2026.
+u is the total number of bits which were not shifted off in the addition. Total number of bits processed u = 43914. Average (mean) u_i = 43.95795795795796.
+
+See paper: Mantas Mikaitis and William Woolfenden, Analysis and Detection of Stagnation in Floating-Point Summation, 2026.
 
 ------------ END OF SUMMARY ------------
 ```
@@ -112,9 +106,9 @@ An example output of `reportall` is shown below.
 ```
 julia> reportall()
  ---------  SCALARS IN GLOBAL SCOPE  --------- 
-x (Float32SD), stagnation 10005 / 999999 additions (1.0%), threshold 0 (total)
-y (Float32SD), stagnation 2581 / 499999 additions (0.52%), threshold 0 (total)
-z (Float32SD), stagnation 951424 / 2000000 additions (48.0%), threshold 0 (near-total)
+x (Float32SD), stagnation 10005 / 999999 additions (1.0%), bits threshold u = 0 (total)
+y (Float32SD), stagnation 2581 / 499999 additions (0.52%), bits threshold u = 0 (total)
+z (Float32SD), stagnation 951424 / 2000000 additions (48.0%), bits threshold u = 0 (total, near-total)
 
  ----------- ARRAYS IN GLOBAL SCOPE  --------- 
 A (Matrix{Float16SD}, 32×32), stagnation range 0.0% to 0.0%, mean 0.0%
