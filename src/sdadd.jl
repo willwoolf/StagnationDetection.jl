@@ -29,29 +29,83 @@ function getAbsorptionU(x::T, y::T) where {T <: AbstractFloat}
     return max(0, precision(T) - abs(bitexponent(x) - bitexponent(y)))
 end
 
-function getAbsorptionInfo(x::T, y::T, z::T, u_classic::Integer, t::Integer) where {T <: AbstractFloat}
+function getAbsorptionInfo(x::T, y::T, z::T, u_classic::Integer, (tmin, tmax)::NTuple{2, Integer}) where {T <: AbstractFloat}
     isAbsorption::Int8 = 0 # should ALMOST DEFINITELY rename this
-    if t == -1
+
+    # hierarchy of checking absorption severity
+
+    if (tmin, tmax) == (-1, -1) # total stagnation
+        if u_classic == 0 # all bits shifted off in the addition, d >= p
+            if z == x
+                isAbsorption = -sign(y)
+            elseif z == y
+                isAbsorption = -sign(x)
+            end
+        end
+
+    elseif (tmin, tmax) == (-1, 0) # total and near-total
         if u_classic == 0
             if abs(y) < abs(x)
-                if z == x
-                    isAbsorption = -sign(y)
-                end
+                isAbsorption = -sign(y)
             else
-                if z == y
+                isAbsorption = -sign(x)
+            end
+        end
+
+    elseif (tmin, tmax) == (0, 0) # near-total only
+        if u_classic == 0
+            if z != x && z != y # NOT total absorption
+                if abs(y) < abs(x)
+                    isAbsorption = -sign(y)
+                else
                     isAbsorption = -sign(x)
                 end
             end
         end
-    elseif t >= 0 # can remove condition here?
-        if u_classic <= t # t can be at most the precision of the format. in this case everything would be counted as absorption
+
+    elseif tmin == -1 # everything
+        if u_classic <= tmax
             if abs(y) < abs(x)
                 isAbsorption = -sign(y)
-            elseif abs(x) < abs(y) # can we assume |x| == |y| isn't possible? no
+            else
                 isAbsorption = -sign(x)
             end
         end
+        
+    else # no total
+        if tmin <= u_classic <= tmax
+            if z != x && z != y
+                if abs(y) < abs(x)
+                    isAbsorption = -sign(y)
+                else
+                    isAbsorption = -sign(x)
+                end
+            end
+        end
     end
+
+
+    # if t == -1
+    #     if u_classic == 0
+    #         if abs(y) < abs(x)
+    #             if z == x
+    #                 isAbsorption = -sign(y)
+    #             end
+    #         else
+    #             if z == y
+    #                 isAbsorption = -sign(x)
+    #             end
+    #         end
+    #     end
+    # elseif t >= 0 # can remove condition here?
+    #     if u_classic <= t # t can be at most the precision of the format. in this case everything would be counted as absorption
+    #         if abs(y) < abs(x)
+    #             isAbsorption = -sign(y)
+    #         elseif abs(x) < abs(y) # can we assume |x| == |y| isn't possible? no
+    #             isAbsorption = -sign(x)
+    #         end
+    #     end
+    # end
 
     return isAbsorption
 end
