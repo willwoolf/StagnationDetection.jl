@@ -22,16 +22,16 @@ FloatSD(::Type{Float16}) = Float16SD
 `Float64SD <: FloatSD <: AbstractFloat <: Real`
 
 Data structure for performing 64-bit floating point arithmetic with stagnation detection.
-Contains `value`, `u`, `t`, `additions`, `stagnation` and `stagnation_rd` fields.
+Contains `value`, `u`, `t`, `additions`, `absorptions_up` and `absorptions_dn` fields.
 
 * `value::Float64` for use in arithmetic operations.
-* `u::UInt64` number of bits preserved from previous additions.
-* `t::Int8` threshold to determine absorption (-1 to precision(Float64)).
-* `additions::UInt64` number of previous additions.
-* `absorptions_up::UInt64` stagnation rounding up (number of absorptions rounding up).
-* `absorptions_dn::UInt64` stagnation rounding down.
+* `u::UInt` number of bits preserved from previous additions.
+* `t::NTuple{2, Int} = (tmin, tmax)` thresholds to refine levels of stagnation. `-1` for total, `0` for near-total, `0 < t <= precision(Float64)` for partial.
+* `additions::UInt` number of previous additions. 
+* `absorptions_up::UInt` stagnation rounding up (number of absorptions rounding up).
+* `absorptions_dn::UInt` stagnation rounding down.
 
-If performing addition where one argument is type `T` where `T <: FloatSD`, stagnation detection will be recorded.
+If performing addition where one argument is type `T` where `T <: FloatSD`, stagnation will be measured and recorded.
 Call `report(x)` for a human-readable output.
 """
 struct Float64SD <: FloatSD
@@ -40,7 +40,7 @@ struct Float64SD <: FloatSD
 
     # measures for quantifying stagnation
     u::UInt
-    t::Int8
+    t::NTuple{2, Int}
     additions::UInt
     absorptions_up::UInt
     absorptions_dn::UInt
@@ -48,28 +48,52 @@ struct Float64SD <: FloatSD
     # copy constructor
     Float64SD(x::Float64SD) = deepcopy(x)
 
-    # conversion constructor
-    Float64SD(x::FloatSD) = new(
-        Float64(x.value),
-        x.u,
-        x.t,
-        x.additions,
-        x.absorptions_up,
-        x.absorptions_dn
-    )
+    # conversion constructor. get rid of this?
+    # Float64SD(x::FloatSD) = new(
+    #     Float64(x.value),
+    #     x.u,
+    #     x.t,
+    #     x.additions,
+    #     x.absorptions_up,
+    #     x.absorptions_dn
+    # )
 
     # initialiser constructor from Float64
-    function Float64SD(x::Float64; threshold::Integer = -1)
-        if threshold < -1
-            threshold = -1
-        elseif threshold > 53
-            threshold = 53
-        end
-        
+    Float64SD(x::Float64) = new(
+        x,
+        UInt(0),
+        (
+            -1,
+            -1
+        ),
+        UInt(0),
+        UInt(0),
+        UInt(0)
+    )
+
+    # specify only max (does this get used?)
+    # Float64SD(x::Float64, threshold_max::Int) = new(
+    #     x,
+    #     UInt(0),
+    #     (
+    #         -1,
+    #         min(53, threshold_max)
+    #     ),
+    #     UInt(0),
+    #     UInt(0),
+    #     UInt(0)
+    # )
+
+    # specify min and max
+    function Float64SD(x::Float64, threshold_min::Int, threshold_max::Int)
+        @assert threshold_min <= threshold_max
         return new(
             x,
             UInt(0),
-            Int8(threshold),
+            (
+                max(-1, threshold_min),
+                min(53, threshold_max)
+            ),
             UInt(0),
             UInt(0),
             UInt(0)
@@ -77,10 +101,10 @@ struct Float64SD <: FloatSD
     end
 
     # conversion initialiser constructor from Real
-    Float64SD(x::Real; threshold::Int = -1) = Float64SD(convert(Float64, x); threshold)
+    Float64SD(x::Real; threshold_min::Integer = -1, threshold_max::Integer = -1) = Float64SD(convert(Float64, x), Int(threshold_min), Int(threshold_max))
 
     # default constructor
-    Float64SD(x::Float64, u::UInt, t::Int8, additions::UInt, absorptions_up::UInt, absorptions_dn::UInt) = new(
+    Float64SD(x::Float64, u::UInt, t::Tuple{Int, Int}, additions::UInt, absorptions_up::UInt, absorptions_dn::UInt) = new(
         x,
         u,
         t,
@@ -112,36 +136,60 @@ struct Float32SD <: FloatSD
 
     # measures for quantifying stagnation
     u::UInt
-    t::Int8
+    t::NTuple{2, Int}
     additions::UInt
     absorptions_up::UInt
     absorptions_dn::UInt
-    
+
     # copy constructor
     Float32SD(x::Float32SD) = deepcopy(x)
 
-    # conversion constructor
-    Float32SD(x::FloatSD) = new(
-        Float32(x.value),
-        x.u,
-        x.t,
-        x.additions,
-        x.absorptions_up,
-        x.absorptions_dn
-    )
+    # conversion constructor. get rid of this?
+    # Float32SD(x::FloatSD) = new(
+    #     Float32(x.value),
+    #     x.u,
+    #     x.t,
+    #     x.additions,
+    #     x.absorptions_up,
+    #     x.absorptions_dn
+    # )
 
     # initialiser constructor from Float32
-    function Float32SD(x::Float32; threshold::Int64 = -1)
-        if threshold < -1
-            threshold = -1
-        elseif threshold > 24
-            threshold = 24
-        end
-        
+    Float32SD(x::Float32) = new(
+        x,
+        UInt(0),
+        (
+            -1,
+            -1
+        ),
+        UInt(0),
+        UInt(0),
+        UInt(0)
+    )
+
+    # specify only max (does this get used?)
+    # Float64SD(x::Float64, threshold_max::Int) = new(
+    #     x,
+    #     UInt(0),
+    #     (
+    #         -1,
+    #         min(53, threshold_max)
+    #     ),
+    #     UInt(0),
+    #     UInt(0),
+    #     UInt(0)
+    # )
+
+    # specify min and max
+    function Float32SD(x::Float32, threshold_min::Int, threshold_max::Int)
+        @assert threshold_min <= threshold_max
         return new(
             x,
             UInt(0),
-            Int8(threshold),
+            (
+                max(-1, threshold_min),
+                min(24, threshold_max)
+            ),
             UInt(0),
             UInt(0),
             UInt(0)
@@ -149,10 +197,10 @@ struct Float32SD <: FloatSD
     end
 
     # conversion initialiser constructor from Real
-    Float32SD(x::Real; threshold::Int = -1) = Float32SD(convert(Float32, x); threshold)
+    Float32SD(x::Real; threshold_min::Integer = -1, threshold_max::Integer = -1) = Float32SD(convert(Float32, x), Int(threshold_min), Int(threshold_max))
 
     # default constructor
-    Float32SD(x::Float32, u::UInt, t::Int8, additions::UInt, absorptions_up::UInt, absorptions_dn::UInt) = new(
+    Float32SD(x::Float32, u::UInt, t::Tuple{Int, Int}, additions::UInt, absorptions_up::UInt, absorptions_dn::UInt) = new(
         x,
         u,
         t,
@@ -184,7 +232,7 @@ struct Float16SD <: FloatSD
 
     # measures for quantifying stagnation
     u::UInt
-    t::Int8
+    t::NTuple{2, Int}
     additions::UInt
     absorptions_up::UInt
     absorptions_dn::UInt
@@ -192,38 +240,63 @@ struct Float16SD <: FloatSD
     # copy constructor
     Float16SD(x::Float16SD) = deepcopy(x)
 
-    # conversion constructor
-    Float16SD(x::FloatSD) = new(
-        Float16(x.value),
-        x.u,
-        x.t,
-        x.additions,
-        x.absorptions_up,
-        x.absorptions_dn
+    # conversion constructor. get rid of this?
+    # Float16SD(x::FloatSD) = new(
+    #     Float16(x.value),
+    #     x.u,
+    #     x.t,
+    #     x.additions,
+    #     x.absorptions_up,
+    #     x.absorptions_dn
+    # )
+
+    # initialiser constructor from Float16
+    Float16SD(x::Float16) = new(
+        x,
+        UInt(0),
+        (
+            -1,
+            -1
+        ),
+        UInt(0),
+        UInt(0),
+        UInt(0)
     )
 
-    function Float16SD(x::Float16; threshold::Int64 = -1)
-        if threshold < -1
-            threshold = -1
-        elseif threshold > 11
-            threshold = 11
-        end
-        
+    # specify only max (does this get used?)
+    # Float64SD(x::Float64, threshold_max::Int) = new(
+    #     x,
+    #     UInt(0),
+    #     (
+    #         -1,
+    #         min(53, threshold_max)
+    #     ),
+    #     UInt(0),
+    #     UInt(0),
+    #     UInt(0)
+    # )
+
+    # specify min and max
+    function Float16SD(x::Float16, threshold_min::Int, threshold_max::Int)
+        @assert threshold_min <= threshold_max
         return new(
             x,
             UInt(0),
-            Int8(threshold),
+            (
+                max(-1, threshold_min),
+                min(24, threshold_max)
+            ),
             UInt(0),
             UInt(0),
             UInt(0)
         )
     end
 
-    # convert Real to Float64 will have to be removed when alternative precisions are introduced
-    Float16SD(x::Real; threshold::Int64 = -1) = Float16SD(convert(Float16, x); threshold)
+    # conversion initialiser constructor from Real
+    Float16SD(x::Real; threshold_min::Integer = -1, threshold_max::Integer = -1) = Float16SD(convert(Float16, x), Int(threshold_min), Int(threshold_max))
 
     # default constructor
-    Float16SD(x::Float16, u::UInt, t::Int8, additions::UInt, absorptions_up::UInt, absorptions_dn::UInt) = new(
+    Float16SD(x::Float16, u::UInt, t::Tuple{Int, Int}, additions::UInt, absorptions_up::UInt, absorptions_dn::UInt) = new(
         x,
         u,
         t,
