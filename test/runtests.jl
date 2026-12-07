@@ -252,7 +252,7 @@ export harm, iharm, randsum, rand2um, pisum
             @test num_absorptions(h) == 402_849 # total stagnation
             @test num_absorptions(h) == diff_absorptions(h) == h.absorptions_dn && h.absorptions_up == 0
 
-            h2 = Float32SD(0.0f0; threshold = 0)
+            h2 = Float32SD(0.0f0; threshold_max = 0)
             h2 = harm(h2, n)
 
             @test num_absorptions(h2) == 1_451_424 # partial stagnation just checks u == 0
@@ -262,7 +262,7 @@ export harm, iharm, randsum, rand2um, pisum
 
         @testset "Harmonic series (reverse)" begin
             n = 2500000
-            ih = Float32SD(0.0f0; threshold = 0)
+            ih = Float32SD(0.0f0; threshold_max = 0)
             ih = iharm(ih, n)
 
             @test num_absorptions(ih) == diff_absorptions(ih) == 0
@@ -275,7 +275,7 @@ export harm, iharm, randsum, rand2um, pisum
             @test num_absorptions(p) == 2_495_904 ## total stagnation
             @test num_absorptions(p) == diff_absorptions(p) == p.absorptions_dn && p.absorptions_up == 0
 
-            p2 = Float32SD(0.0f0; threshold = 0)
+            p2 = Float32SD(0.0f0; threshold_max = 0)
             p2 = pisum(p2, n)
             
             @test num_absorptions(p2) == 2_497_104 # partial stagnation just checks u == 0
