@@ -26,7 +26,7 @@ end
 # subfunctions
 
 function getAbsorptionU(x::T, y::T) where {T <: AbstractFloat}
-    return max(0, precision(T) - abs(bitexponent(x) - bitexponent(y)))
+    return max(0, precision(T) - abs(bitexponentdiff(x, y)))
 end
 
 function getAbsorptionInfo(x::T, y::T, z::T, u_classic::Integer, (tmin, tmax)::NTuple{2, Integer}) where {T <: AbstractFloat}
@@ -152,3 +152,13 @@ function bitexponent(x::Float16)
     return e
 end
 
+
+function bitexponentdiff(x::T, y::T) where {T <: AbstractFloat}
+    d::Int = 0
+    if isinf(x) || isnan(x) || isinf(x) || isnan(x)
+        d = precision(T)
+    elseif x != 0 && y != 0
+        d = exponent(x) - exponent(y)
+    end
+    return d
+end
