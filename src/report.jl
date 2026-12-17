@@ -4,8 +4,8 @@ Logs the information on stagnation via print statements to user.
 """
 function report(x::FloatSD)
     if isunused(x)
-        println("Argument `x::`" * typeof(x) * " is unused.")
-        println("Please refer to the example test/demo.jl on performing stagnation detection.")
+        print("Argument `x::`" * typeof(x) * " is unused. ")
+        print("Please refer to the example test/demo.jl on performing stagnation detection.\n")
         return nothing
     end
 
@@ -131,17 +131,9 @@ function reportall()
         isPartial = threshmax > 0
 
         print("bits threshold ")
-        if isPartial && isNearTotal && isTotal
-            print("0 ≤ u ≤ " * string(threshmax))
-        elseif isNearTotal && isTotal
-            print("u = 0")
-        elseif isPartial && isNearTotal
-            print("0 ≤ u ≤ " * string(threshmax))
-        elseif isPartial
+        if isPartial
             print(string(threshmin) * " ≤ u ≤ " * string(threshmax))
-        elseif isNearTotal
-            print("u = 0")
-        elseif isTotal
+        elseif isNearTotal || isTotal
             print("u = 0")
         end
 
@@ -169,10 +161,10 @@ function reportall()
         A = getfield(Main, name)
 
         stags = diff_absorptions.(A)
-        adds = getfield.(A, :additions)
-        percentage = (round.((stags ./ max.(1, adds)) * 100, sigdigits = 2))
-        minpercent = minimum(percentage)
-        maxpercent = maximum(percentage)
+        adds = num_additions.(A)
+        percentage = (stags ./ max.(1, adds)) * 100
+        minpercent = round(minimum(percentage), sigdigits = 2)
+        maxpercent = round(maximum(percentage), sigdigits = 2)
         avg = round(sum(percentage) / prod(size(percentage)), sigdigits = 2) # arrays vs matrices different dimensions
 
         # ndims = 1, vector
